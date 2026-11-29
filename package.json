@@ -1,6 +1,6 @@
 {
   "name": "fastdownload",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "FastDownload — GitHub 镜像测速与 256 线程分片下载器",
   "type": "module",

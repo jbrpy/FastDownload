@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { once } = require('node:events');
-const { createSegments, parseContentRange, filenameFromDisposition } = require('../electron/utils.cjs');
+const { createSegments, parseContentRange, filenameFromDisposition, normalizeDownloadUrl } = require('../electron/utils.cjs');
 const { mirrorTarget } = require('../electron/mirrors.cjs');
 const { Store } = require('../electron/store.cjs');
 const { DownloadManager } = require('../electron/downloader.cjs');
@@ -27,6 +27,21 @@ test('parses HTTP metadata safely', () => {
   assert.equal(parseContentRange('invalid'), null);
   assert.equal(filenameFromDisposition("attachment; filename*=UTF-8''%E6%B5%8B%E8%AF%95.zip"), '测试.zip');
   assert.equal(mirrorTarget({ id: 'gh', prefix: 'https://ghfast.top/' }, 'https://github.com/a/b'), 'https://ghfast.top/https://github.com/a/b');
+});
+
+test('restores canonical GitHub release URLs from signed asset redirects', () => {
+  const signed = 'https://release-assets.githubusercontent.com/github-production-release-asset/1476497562/asset-id?sp=r&sv=2018-11-09&sr=b&rscd=attachment%3B+filename%3DFastDownload-1.2.0-x64-Setup.exe&sig=x';
+  const referrer = 'https://github.com/jbrpy/FastDownload/releases/tag/v1.2.0';
+  assert.equal(
+    normalizeDownloadUrl(signed, referrer),
+    'https://github.com/jbrpy/FastDownload/releases/download/v1.2.0/FastDownload-1.2.0-x64-Setup.exe',
+  );
+  assert.equal(
+    normalizeDownloadUrl(signed, 'https://github.com/jbrpy/FastDownload/releases/expanded_assets/v1.2.0'),
+    'https://github.com/jbrpy/FastDownload/releases/download/v1.2.0/FastDownload-1.2.0-x64-Setup.exe',
+  );
+  assert.equal(normalizeDownloadUrl(signed, ''), signed);
+  assert.equal(normalizeDownloadUrl('https://example.com/file.zip', referrer), 'https://example.com/file.zip');
 });
 
 test('downloads and verifies a file using 256 simultaneous range segments', { timeout: 60000 }, async (context) => {

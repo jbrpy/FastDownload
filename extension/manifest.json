@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FastDownload 极速下载接管",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "将浏览器下载发送到 FastDownload，使用镜像测速与最高 256 线程分片下载。",
   "permissions": ["downloads", "storage", "contextMenus", "notifications", "nativeMessaging"],
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAm69HA2cmD1h0PTgQVcJLY/yJddgegigcuakaIN5/lAVL+0twAJ2sZ3TphGK3Cirhn9VTITA5js2QvdwLAObDfkF3nCWM67qNRz5wPUVFlgxk98+1bo0zowYkkmUuZS3R3Cd5fV6ufY0IVSd8K4qLEl3XemP/bE3hmGPTOZcrBt5LI1UMHGcRQ6bzV99e91T09D26j9YYbwPsGW4aV9lk6b5tlzQGuwiPvXqEP8bSxEvitzrAo79cKI3ABKdb0tHPSbKrVejQdfMQabOr7NSlLvEiRULzeT162JzFubkjwR7bIQSRezWZXL0kGX9ghmIJ2lXlDVXqkGoi02YR4ILMLwIDAQAB",

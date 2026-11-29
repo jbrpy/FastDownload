@@ -13,6 +13,7 @@ const {
   createSegments,
   uniqueFilename,
   isHttpUrl,
+  normalizeDownloadUrl,
 } = require('./utils.cjs');
 
 const ACTIVE_STATES = new Set(['downloading', 'queued', 'probing']);
@@ -33,7 +34,8 @@ class DownloadManager extends EventEmitter {
   get(taskId) { return this.tasks.find((task) => task.id === taskId); }
 
   async add(input, options = {}) {
-    const url = String(input || '').trim();
+    const inputUrl = String(input || '').trim();
+    const url = normalizeDownloadUrl(inputUrl, options.referrer || '');
     if (!isHttpUrl(url)) throw new Error('请输入有效的 HTTP 或 HTTPS 下载地址');
     const settings = this.store.getSettings();
     const now = Date.now();

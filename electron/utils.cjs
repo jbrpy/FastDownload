@@ -73,6 +73,36 @@ function isGitHubUrl(value) {
   } catch { return false; }
 }
 
+function releaseAssetFilename(value) {
+  try {
+    const parsed = new URL(value);
+    const disposition = parsed.searchParams.get('response-content-disposition')
+      || parsed.searchParams.get('rscd')
+      || '';
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
+    if (!match) return '';
+    return decodeURIComponent(match[1].replaceAll('+', ' ')).trim();
+  } catch {
+    return '';
+  }
+}
+
+function normalizeDownloadUrl(value, referrer = '') {
+  try {
+    const parsed = new URL(value);
+    if (parsed.hostname.toLowerCase() !== 'release-assets.githubusercontent.com') return value;
+    const filename = releaseAssetFilename(value);
+    if (!filename) return value;
+    const source = new URL(referrer);
+    if (!['github.com', 'www.github.com'].includes(source.hostname.toLowerCase())) return value;
+    const match = /^\/([^/]+)\/([^/]+)\/releases\/(?:tag|expanded_assets)\/([^/]+)\/?$/.exec(source.pathname);
+    if (!match) return value;
+    return `https://github.com/${match[1]}/${match[2]}/releases/download/${match[3]}/${encodeURIComponent(filename)}`;
+  } catch {
+    return value;
+  }
+}
+
 function publicTask(task) {
   if (!task) return null;
   const { controllers, ...safe } = task;
@@ -90,5 +120,6 @@ module.exports = {
   id,
   isHttpUrl,
   isGitHubUrl,
+  normalizeDownloadUrl,
   publicTask,
 };

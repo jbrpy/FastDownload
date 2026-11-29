@@ -1,6 +1,13 @@
-# FastDownload v1.2.0
+# FastDownload v1.2.1
 
 一款 Windows 桌面极速下载器，包含 GitHub 镜像实测择优、最高 256 线程 HTTP Range 分片下载、断点续传、免配置浏览器接管、应用离线自动唤醒，以及完整的下载与设置界面动效。
+
+## 1.2.1 GitHub Release 附件接管修复
+
+- **恢复 Release 的真实文件名**：GitHub 下载会先跳转到 `release-assets.githubusercontent.com` 的临时签名地址，文件名藏在查询参数里。现在会从页面来源和签名参数还原出 `github.com/.../releases/download/.../<文件名>`，任务不再显示一串 UUID。
+- **重新走镜像加速**：还原成标准 GitHub 地址后，镜像测速与 GHFast 等镜像可以正常命中，不再把签名附件地址误判成“非 GitHub 直连”。
+- **浏览器扩展保留原始地址**：扩展接管下载时优先使用跳转前的 `github.com` 下载地址，同时桌面端仍保留从来源页还原的双保险。
+- **新增回归测试**：覆盖签名地址还原、`expanded_assets` 来源页以及非 GitHub 地址不受影响。
 
 ## 1.2.0 代理与镜像设置更新
 
@@ -41,8 +48,8 @@
 
 ### 1. 安装或更新桌面端
 
-- `FastDownload-1.2.0-x64-Setup.exe`：安装版，自动结束旧进程、清理旧版本，并注册原生通信和系统协议。
-- `FastDownload-1.2.0-x64-Portable.exe`：便携版，首次运行时自动完成当前用户注册。
+- `FastDownload-1.2.1-x64-Setup.exe`：安装版，自动结束旧进程、清理旧版本，并注册原生通信和系统协议。
+- `FastDownload-1.2.1-x64-Portable.exe`：便携版，首次运行时自动完成当前用户注册。
 
 安装程序会在安装前自动关闭正在运行的 FastDownload，无需手动处理；升级会保留下载任务和设置。
 

@@ -117,10 +117,19 @@ async function health() {
   }
 }
 
+function takeoverUrl(item) {
+  const original = item.url || '';
+  const final = item.finalUrl || '';
+  const canonicalRelease = /^https:\/\/github\.com\/[^/]+\/[^/]+\/releases\/download\//i.test(original);
+  const signedAsset = /^https:\/\/release-assets\.githubusercontent\.com\//i.test(final);
+  if (canonicalRelease && signedAsset) return original;
+  return final || original;
+}
+
 async function takeover(item) {
   if (!item || handled.get(item.id) === item.url) return;
   const config = await settings();
-  const url = item.finalUrl || item.url;
+  const url = takeoverUrl(item);
   if (!config.enabled || !/^https?:\/\//i.test(url || '')) return;
   if (/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(url)) return;
   if (item.fileSize > 0 && item.fileSize < config.minSize) return;
