@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>FastDownload</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <div class="glow"></div>
+  <header><div class="brand"><img src="icons/icon48.png" alt=""><div><strong>Fast<span>Download</span></strong><small>浏览器极速下载接管</small></div></div><button id="options" class="icon-btn" title="设置">⚙</button></header>
+  <main>
+    <section class="status-card"><div id="statusOrb" class="status-orb"><i></i></div><div><strong id="statusTitle">正在连接桌面端</strong><p id="statusText">检查本机桥接服务…</p></div><button id="retry" class="icon-btn" title="重新连接">↻</button></section>
+    <section class="takeover-row"><div><strong>自动接管浏览器下载</strong><p>免配对配置，应用未运行时自动启动</p></div><button id="takeover" class="toggle" aria-label="自动接管"><i></i></button></section>
+    <form id="quickForm" class="quick-add"><label for="quickUrl">手动添加下载链接</label><div><input id="quickUrl" type="url" placeholder="https://…" required><button type="submit" title="添加">↓</button></div></form>
+    <section class="recent"><div class="section-heading"><strong>最近任务</strong><button id="refreshTasks">刷新</button></div><div id="taskList" class="task-list"><div class="empty">连接桌面端后显示最近任务</div></div></section>
+    <div id="message" class="message"></div>
+  </main>
+  <footer><span><i></i> 免配置 · 原生安全连接</span><button id="pair">高级设置</button></footer>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "FastDownload 极速下载接管",
+  "version": "1.1.1",
+  "description": "将浏览器下载发送到 FastDownload，使用镜像测速与最高 256 线程分片下载。",
+  "permissions": ["downloads", "storage", "contextMenus", "notifications", "nativeMessaging"],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAm69HA2cmD1h0PTgQVcJLY/yJddgegigcuakaIN5/lAVL+0twAJ2sZ3TphGK3Cirhn9VTITA5js2QvdwLAObDfkF3nCWM67qNRz5wPUVFlgxk98+1bo0zowYkkmUuZS3R3Cd5fV6ufY0IVSd8K4qLEl3XemP/bE3hmGPTOZcrBt5LI1UMHGcRQ6bzV99e91T09D26j9YYbwPsGW4aV9lk6b5tlzQGuwiPvXqEP8bSxEvitzrAo79cKI3ABKdb0tHPSbKrVejQdfMQabOr7NSlLvEiRULzeT162JzFubkjwR7bIQSRezWZXL0kGX9ghmIJ2lXlDVXqkGoi02YR4ILMLwIDAQAB",
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "FastDownload",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "options_page": "options.html",
+  "minimum_chrome_version": "102"
+}

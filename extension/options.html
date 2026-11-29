@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FastDownload 扩展设置</title><link rel="stylesheet" href="options.css"></head><body>
+<div class="orb one"></div><div class="orb two"></div>
+<main class="panel"><header><img src="icons/icon48.png" alt=""><div><h1>FastDownload <span>扩展设置</span></h1><p>免配对配置，应用未运行时自动启动。</p></div><div id="health" class="health"><i></i> 未检测</div></header>
+<section><h2>自动连接</h2><p class="description">扩展会优先通过原生主机启动桌面端，无需填写令牌。只有修改高级端口时才需要调整本页服务地址。</p><label>本机服务地址（高级设置）<input id="endpoint" type="url" placeholder="http://127.0.0.1:17683"></label><button id="test" class="button secondary" type="button">检测自动连接</button></section>
+<section><h2>下载接管</h2><div class="row"><div><strong>自动接管浏览器下载</strong><p>桌面端确认接收后，才会取消浏览器原下载。</p></div><button id="enabled" class="toggle" type="button"><i></i></button></div><div class="row"><div><strong>显示系统通知</strong><p>任务接管成功或失败时显示浏览器通知。</p></div><button id="notifications" class="toggle" type="button"><i></i></button></div><label>最小接管文件大小（字节）<input id="minSize" type="number" min="0" step="1024"><small>小于此大小的已知文件仍由浏览器下载；0 表示全部接管。</small></label><label>跳过的文件扩展名<input id="skipExtensions" type="text" placeholder="crx, xpi"><small>使用英文逗号分隔，避免浏览器扩展安装包被接管。</small></label></section>
+<footer><span id="message"></span><button id="save" class="button primary" type="button">保存设置</button></footer></main>
+<script src="options.js"></script></body></html>
