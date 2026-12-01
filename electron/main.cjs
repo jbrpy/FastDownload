@@ -15,6 +15,14 @@ let mirrors;
 let downloads;
 let bridge;
 const appFetch = (input, init) => net.fetch(input, init);
+// Trim Chromium's background services that this app never uses. This removes
+// several utility processes and their private memory without changing UI.
+app.commandLine.appendSwitch('disable-background-networking');
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('disable-domain-reliability');
+app.commandLine.appendSwitch('disable-sync');
+app.commandLine.appendSwitch('no-service-autorun');
+app.commandLine.appendSwitch('disable-features', 'MediaRouter,OptimizationHints');
 const gotLock = app.requestSingleInstanceLock();
 const initialDownload = gotLock ? downloadFromArgv(process.argv) : '';
 if (!gotLock) app.quit();
@@ -141,6 +149,9 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: true,
+      spellcheck: false,
+      enableWebSQL: false,
       devTools: !app.isPackaged,
     },
   });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { FileArchive, File as FileIcon, FileImage, FileVideo, FileAudio, FileText, Pause, Play, FolderOpen, Trash2, ExternalLink, ChevronDown, AlertCircle, CheckCircle2, Clock3, Gauge, Layers3, Globe2, X } from 'lucide-react';
 import type { DownloadTask } from '../types';
 import { formatBytes, formatEta, formatSpeed, percent } from '../utils';
@@ -17,7 +17,7 @@ function iconFor(filename: string) {
   return FileIcon;
 }
 
-export function TaskCard({ task, onPause, onResume, onRemove, onOpen, onShow }: {
+function TaskCardBase({ task, onPause, onResume, onRemove, onOpen, onShow }: {
   task: DownloadTask;
   onPause: () => void;
   onResume: () => void;
@@ -94,3 +94,7 @@ export function TaskCard({ task, onPause, onResume, onRemove, onOpen, onShow }: 
     </article>
   );
 }
+
+// Task objects are immutable snapshots from the main process. Ignoring new
+// closure identities prevents every speed tick from re-rendering all task cards.
+export const TaskCard = memo(TaskCardBase, (previous, next) => previous.task === next.task);

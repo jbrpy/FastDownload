@@ -121,18 +121,23 @@ class DownloadManager extends EventEmitter {
       task.error = '';
       this.emitChange('task', structuredClone(task));
 
+      let persistTick = 0;
       sampleTimer = setInterval(() => {
         const now = Date.now();
         const seconds = Math.max(0.1, (now - lastTime) / 1000);
         task.speed = Math.max(0, Math.round((task.downloaded - lastBytes) / seconds));
         const totalSeconds = Math.max(1, (now - task.createdAt) / 1000);
         task.averageSpeed = Math.round(task.downloaded / totalSeconds);
-        task.history = [...(task.history || []), task.speed].slice(-80);
+        task.history = [...(task.history || []), task.speed].slice(-48);
         lastBytes = task.downloaded;
         lastTime = now;
-        this.store.save();
+        // Serializing every task + 256 segment objects to disk every second was
+        // the largest steady CPU/IO cost. Persist a checkpoint every 6 seconds;
+        // pause/complete/error paths still save immediately.
+        persistTick += 1;
+        if (persistTick % 4 === 0) this.store.save();
         this.emitChange('task', structuredClone(task));
-      }, 1000);
+      }, 1500);
 
       const metadata = await this.inspect(task, entry);
       if (this.stopped(entry, task)) return;

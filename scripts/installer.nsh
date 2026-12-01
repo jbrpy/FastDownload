@@ -129,6 +129,13 @@
   ; Extract the helper early, but do not touch running processes until the
   ; user actually starts the installation.
   !insertmacro FD_EnsureHelper
+  ; Kill the old app before electron-builder's built-in "app is running" check.
+  ; That check runs before customCheckAppRunning in assisted installers, so a
+  ; pre-emptive kill here is what actually prevents the retry/cancel dialog.
+  DetailPrint "正在结束旧版 FastDownload 进程..."
+  StrCpy $R1 '"${FD_HELPER_EXE}" kill --wait 10 --log "$LOCALAPPDATA\FastDownload\setup-helper.log"'
+  nsExec::ExecToLog '$R1'
+  Pop $R4
   ; .onInit already executed "SetOutPath $INSTDIR"; that working directory
   ; handle would prevent us from deleting the previous installation folder.
   SetOutPath $PLUGINSDIR

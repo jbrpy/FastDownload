@@ -34,12 +34,14 @@ export function SpeedChart({ history, speed, label = '实时吞吐' }: { history
             <stop offset="0%" stopColor="var(--accent-secondary)" />
             <stop offset="100%" stopColor="var(--accent)" />
           </linearGradient>
-          <filter id={`glow-${id}`}><feGaussianBlur stdDeviation="3" result="blur" /><feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
         </defs>
         {[25, 55, 85, 115].map((y) => <line key={y} x1="0" y1={y} x2="640" y2={y} className="chart-grid" />)}
         <path d={area} fill={`url(#area-${id})`} />
         <path d={line} fill="none" stroke={`url(#stroke-${id})`} strokeWidth="2.2" vectorEffect="non-scaling-stroke" className="chart-line" />
-        {latest && speed > 0 && <circle cx={latest.x} cy={latest.y} r="4" fill="var(--accent)" filter={`url(#glow-${id})`} className="chart-point" />}
+        {latest && speed > 0 && <>
+          <circle cx={latest.x} cy={latest.y} r="7" fill="var(--accent)" opacity=".16" />
+          <circle cx={latest.x} cy={latest.y} r="3.6" fill="var(--accent)" />
+        </>}
       </svg>
     </div>
   );

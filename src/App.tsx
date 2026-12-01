@@ -18,6 +18,8 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastId = useRef(0);
   const appRef = useRef<HTMLDivElement>(null);
+  const pointerFrame = useRef(0);
+  const pointer = useRef({ x: 0, y: 0 });
 
   const toast = useCallback((message: string, type: ToastItem['type'] = 'info') => {
     const id = ++toastId.current;
@@ -54,6 +56,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', keydown);
   }, []);
 
+  useEffect(() => () => cancelAnimationFrame(pointerFrame.current), []);
+
   useEffect(() => {
     if (!state) return;
     const { settings } = state;
@@ -80,8 +84,16 @@ export default function App() {
   return (
     <div className="app-shell" ref={appRef} onMouseMove={(event) => {
       if (!settings.animations || !appRef.current) return;
-      appRef.current.style.setProperty('--mouse-x', `${event.clientX}px`);
-      appRef.current.style.setProperty('--mouse-y', `${event.clientY}px`);
+      pointer.current = { x: event.clientX, y: event.clientY };
+      if (pointerFrame.current) return;
+      // Coalesce mousemove into one gradient update per frame. Previously every
+      // raw pointer event repainted the full-screen spotlight.
+      pointerFrame.current = requestAnimationFrame(() => {
+        pointerFrame.current = 0;
+        if (!appRef.current) return;
+        appRef.current.style.setProperty('--mouse-x', `${pointer.current.x}px`);
+        appRef.current.style.setProperty('--mouse-y', `${pointer.current.y}px`);
+      });
     }}>
       <div className="aurora aurora-one" /><div className="aurora aurora-two" /><div className="spotlight" /><ParticleField enabled={settings.particles && settings.animations} />
       <TitleBar activeCount={activeCount} bridgeEnabled={settings.bridgeEnabled} />

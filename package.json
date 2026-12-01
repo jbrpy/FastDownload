@@ -1,6 +1,6 @@
 {
   "name": "fastdownload",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "description": "FastDownload — GitHub 镜像测速与 256 线程分片下载器",
   "type": "module",
@@ -70,7 +70,7 @@
     },
     "nsis": {
       "include": "scripts/installer.nsh",
-      "artifactName": "FastDownload-${version}-${arch}-Setup.${ext}",
+      "artifactName": "FastDownload-${version}-Lite-${arch}-Setup.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
@@ -78,7 +78,7 @@
       "shortcutName": "FastDownload"
     },
     "portable": {
-      "artifactName": "FastDownload-${version}-${arch}-Portable.${ext}"
+      "artifactName": "FastDownload-${version}-Lite-${arch}-Portable.${ext}"
     },
     "asarUnpack": [
       "assets/**/*"
