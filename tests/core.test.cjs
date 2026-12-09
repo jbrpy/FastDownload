@@ -44,6 +44,124 @@ test('restores canonical GitHub release URLs from signed asset redirects', () =>
   assert.equal(normalizeDownloadUrl('https://example.com/file.zip', referrer), 'https://example.com/file.zip');
 });
 
+test('recovers from HTTP 429 rate limiting instead of failing the task', { timeout: 90000 }, async (context) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'fastdownload-429-'));
+  const data = crypto.randomBytes(48 * 65536);
+  const parallelLimit = 8;
+  let limited = 0;
+  let peak = 0;
+  let inflight = 0;
+  const server = http.createServer((request, response) => {
+    inflight += 1;
+    peak = Math.max(peak, inflight);
+    const done = () => { inflight -= 1; };
+    response.on('close', done);
+    // Mirrors answer a burst of parallel Range requests with 429; once the
+    // client slows down the same requests succeed.
+    if (request.headers.range && inflight > parallelLimit) {
+      limited += 1;
+      response.writeHead(429, { 'Retry-After': '0.2', 'Content-Length': 0 });
+      response.end();
+      return;
+    }
+    const match = /bytes=(\d+)-(\d*)/.exec(request.headers.range || '');
+    if (!match) {
+      response.writeHead(200, { 'Content-Length': data.length, 'Accept-Ranges': 'bytes' });
+      response.end(data);
+      return;
+    }
+    const start = Number(match[1]);
+    const end = match[2] ? Math.min(Number(match[2]), data.length - 1) : data.length - 1;
+    const body = data.subarray(start, end + 1);
+    // Hold each range briefly so parallel sockets really overlap.
+    setTimeout(() => {
+      if (response.destroyed) return;
+      response.writeHead(206, {
+        'Content-Length': body.length,
+        'Content-Range': `bytes ${start}-${end}/${data.length}`,
+        'Accept-Ranges': 'bytes',
+      });
+      response.end(body);
+    }, 25);
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const port = server.address().port;
+  const store = new Store(path.join(directory, 'store.json'), { downloadPath: directory });
+  store.updateSettings({ maxThreads: 64, minChunkSize: 32768, verifyChecksum: false, mirrors: [{ id: 'direct', name: 'Direct', prefix: '', enabled: true }] });
+  const mirrors = { resolve: async (url) => ({ url, mirror: { id: 'direct', name: 'Direct' } }) };
+  const manager = new DownloadManager(store, mirrors);
+  const completed = once(manager, 'completed');
+  context.after(async () => {
+    manager.pauseAll();
+    while (manager.active.size) await new Promise((resolve) => setTimeout(resolve, 10));
+    await store.save();
+    server.close();
+    await fs.promises.rm(directory, { recursive: true, force: true });
+  });
+  await manager.add(`http://127.0.0.1:${port}/limited.bin`);
+  const [task] = await completed;
+  assert.equal(task.status, 'completed');
+  assert.equal(task.downloaded, data.length);
+  assert.ok(limited > 0, `expected 429 responses, saw ${limited}`);
+  assert.ok(peak <= 24, `concurrent range requests should stay bounded, saw ${peak}`);
+  assert.equal(fs.readFileSync(task.path).equals(data), true);
+});
+
+test('switches to another mirror when one mirror stays rate limited', { timeout: 60000 }, async (context) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'fastdownload-switch-'));
+  const data = crypto.randomBytes(32 * 65536);
+  const server = http.createServer((request, response) => {
+    if (request.url.startsWith('/blocked/')) {
+      response.writeHead(429, { 'Content-Length': 0 });
+      response.end();
+      return;
+    }
+    const match = /bytes=(\d+)-(\d*)/.exec(request.headers.range || '');
+    if (!match) {
+      response.writeHead(200, { 'Content-Length': data.length, 'Accept-Ranges': 'bytes' });
+      response.end(data);
+      return;
+    }
+    const start = Number(match[1]);
+    const end = match[2] ? Math.min(Number(match[2]), data.length - 1) : data.length - 1;
+    const body = data.subarray(start, end + 1);
+    response.writeHead(206, {
+      'Content-Length': body.length,
+      'Content-Range': `bytes ${start}-${end}/${data.length}`,
+      'Accept-Ranges': 'bytes',
+    });
+    response.end(body);
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const store = new Store(path.join(directory, 'store.json'), { downloadPath: directory });
+  store.updateSettings({ maxThreads: 32, minChunkSize: 32768, verifyChecksum: false });
+  const blocked = { id: 'blocked', name: 'Blocked', prefix: `${origin}/blocked/`, enabled: true };
+  const healthy = { id: 'healthy', name: 'Healthy', prefix: `${origin}/mirror/`, enabled: true };
+  store.updateSettings({ mirrors: [blocked, healthy] });
+  const mirrors = {
+    resolve: async (url) => ({ url: `${blocked.prefix}${url}`, mirror: blocked }),
+    candidates: () => [blocked, healthy],
+  };
+  const manager = new DownloadManager(store, mirrors);
+  const completed = once(manager, 'completed');
+  context.after(async () => {
+    manager.pauseAll();
+    while (manager.active.size) await new Promise((resolve) => setTimeout(resolve, 10));
+    await store.save();
+    server.close();
+    await fs.promises.rm(directory, { recursive: true, force: true });
+  });
+  await manager.add(`${origin}/file.bin`);
+  const [task] = await completed;
+  assert.equal(task.status, 'completed');
+  assert.equal(task.mirrorId, 'healthy');
+  assert.equal(task.downloaded, data.length);
+  assert.equal(fs.readFileSync(task.path).equals(data), true);
+});
+
 test('downloads and verifies a file using 256 simultaneous range segments', { timeout: 60000 }, async (context) => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'fastdownload-test-'));
   const data = crypto.randomBytes(256 * 65536);
