@@ -21,9 +21,9 @@ const ACTIVE_STATES = new Set(['downloading', 'queued', 'probing']);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // 256 segments used to open 256 sockets at once; mirrors answer that with 429.
-const INITIAL_CONNECTIONS = 12;
-const MIN_CONNECTIONS = 4;
-const MAX_CONNECTIONS = 32;
+const INITIAL_CONNECTIONS = 32;
+const MIN_CONNECTIONS = 8;
+const MAX_CONNECTIONS = 64;
 const MAX_RATE_LIMIT_RETRIES = 8;
 // Mirrors mostly rate limit without a Retry-After header, so waits must stay
 // short enough that a download keeps moving instead of parking for a minute.
@@ -84,9 +84,9 @@ class ConnectionGate {
   }
 }
 
-function segmentLimit(segmentCount, requestedThreads) {
-  const wanted = Math.min(segmentCount, Number(requestedThreads) || INITIAL_CONNECTIONS);
-  return Math.max(1, Math.min(wanted, INITIAL_CONNECTIONS));
+function segmentLimit(segmentCount, requestedConnections) {
+  const wanted = Math.min(segmentCount, Number(requestedConnections) || INITIAL_CONNECTIONS);
+  return Math.max(1, Math.min(wanted, MAX_CONNECTIONS));
 }
 
 class DownloadManager extends EventEmitter {
@@ -210,6 +210,9 @@ class DownloadManager extends EventEmitter {
         const totalSeconds = Math.max(1, (now - task.createdAt) / 1000);
         task.averageSpeed = Math.round(task.downloaded / totalSeconds);
         task.history = [...(task.history || []), task.speed].slice(-48);
+        // Show the sockets that are actually open instead of the segment count:
+        // "256 分片" alone made a 32-connection download look idle.
+        task.connections = entry.gate ? entry.gate.active : 0;
         lastBytes = task.downloaded;
         lastTime = now;
         // Serializing every task + 256 segment objects to disk every second was
@@ -439,7 +442,8 @@ class DownloadManager extends EventEmitter {
     task.downloaded = task.segments.reduce((sum, segment) => sum + (segment.downloaded || 0), 0);
     // Segments stay as fine-grained ranges, but only a limited number of sockets
     // run at once; 256 parallel Range requests is what triggers HTTP 429.
-    entry.gate = new ConnectionGate(segmentLimit(task.segments.length, settings.maxThreads));
+    entry.gate = new ConnectionGate(segmentLimit(task.segments.length, settings.maxConnections));
+    task.connections = 0;
     const handle = await fs.promises.open(task.tempPath, 'r+').catch(async () => fs.promises.open(task.tempPath, 'w+'));
     let rangeUnsupported = false;
     const tried = this.triedMirrors(task, entry);
@@ -457,7 +461,7 @@ class DownloadManager extends EventEmitter {
           if (!this.rotateMirror(task, entry, tried)) {
             throw new Error(error.code === 'RATE_LIMIT' ? '所有镜像都在限流，请稍后点击继续重试' : `所有镜像都无法完成下载：${this.friendlyError(error)}`);
           }
-          entry.gate = new ConnectionGate(segmentLimit(task.segments.length, settings.maxThreads));
+          entry.gate = new ConnectionGate(segmentLimit(task.segments.length, settings.maxConnections));
           await wait(120);
           if (this.stopped(entry, task)) return;
         }

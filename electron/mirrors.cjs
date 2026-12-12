@@ -116,14 +116,18 @@ class MirrorManager extends EventEmitter {
   async resolve(originalUrl, options = {}) {
     const settings = this.store.getSettings();
     const candidates = this.candidates(originalUrl, settings);
-    let selected = candidates.find((mirror) => mirror.id === settings.selectedMirror) || candidates[0];
+    const configured = candidates.find((mirror) => mirror.id === settings.selectedMirror);
+    let selected = configured || candidates[0];
     if (settings.mirrorMode === 'auto' && isGitHubUrl(originalUrl)) {
       const results = await this.testAll(originalUrl, options);
       const best = results.filter((result) => result.ok).sort((a, b) => b.score - a.score)[0];
+      // When every probe fails (slow network, mirror outage) keep the user's
+      // configured mirror instead of silently dropping back to direct: that made
+      // a GHFast selection show up as "direct" in the task card.
       if (best) selected = candidates.find((mirror) => mirror.id === best.id) || selected;
-      else selected = candidates.find((mirror) => mirror.id === 'direct') || selected;
+      else if (!configured) selected = candidates.find((mirror) => mirror.id === 'direct') || selected;
     }
-    if (!selected) throw new Error('没有可用的下载镜像，请在设置中启用 GitHub 直连');
+    if (!selected) throw new Error('没有可用的下载镜像，请在设置中启用直连');
     return { mirror: selected, url: mirrorTarget(selected, originalUrl) };
   }
 }

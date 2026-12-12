@@ -28,7 +28,7 @@ $treePath = 'D:\FastDownload\build\tree.json'
 $newTree = (& $gh api "$repo/git/trees" --method POST --input $treePath | ConvertFrom-Json)
 Write-Output "TREE $($newTree.sha)"
 
-$commitPayload = @{ message = 'fix: 1.2.3 Lite 镜像限流退避与自动换线'; tree = $newTree.sha; parents = @($baseSha) } | ConvertTo-Json -Depth 5 -Compress
+$commitPayload = @{ message = 'fix: 1.2.4 Lite 镜像标签、并发解耦与启动兜底'; tree = $newTree.sha; parents = @($baseSha) } | ConvertTo-Json -Depth 5 -Compress
 $commitPath = 'D:\FastDownload\build\commit.json'
 [IO.File]::WriteAllText($commitPath, $commitPayload, [Text.UTF8Encoding]::new($false))
 $newCommit = (& $gh api "$repo/git/commits" --method POST --input $commitPath | ConvertFrom-Json)
@@ -39,3 +39,4 @@ $refPath = 'D:\FastDownload\build\ref.json'
 [IO.File]::WriteAllText($refPath, $refPayload, [Text.UTF8Encoding]::new($false))
 $updated = (& $gh api "$repo/git/refs/heads/main" --method PATCH --input $refPath | ConvertFrom-Json)
 Write-Output "REF $($updated.object.sha)"
+

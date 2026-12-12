@@ -46,7 +46,7 @@ function TaskCardBase({ task, onPause, onResume, onRemove, onOpen, onShow }: {
           </div>
           <div className="task-meta">
             <span>{task.total ? formatBytes(task.total) : '大小未知'}</span><i />
-            {task.threads > 0 && <><span><Layers3 size={12} /> {task.threads} 线程</span><i /></>}
+            {task.threads > 0 && <><span><Layers3 size={12} /> {task.threads} 分片{task.status === 'downloading' && (task.connections || 0) > 0 ? ` · ${task.connections} 并发` : ''}</span><i /></>}
             {task.mirrorName && <><span><Globe2 size={12} /> {task.mirrorName}</span><i /></>}
             <span className="task-url" title={task.url}>{task.url}</span>
           </div>

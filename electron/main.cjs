@@ -15,6 +15,18 @@ let mirrors;
 let downloads;
 let bridge;
 const appFetch = (input, init) => net.fetch(input, init);
+// Startup phase log: when someone reports "启动很慢", this file shows whether the
+// time went into window creation, first paint or the disk.
+const bootStartedAt = Date.now();
+function markStartup(phase) {
+  try {
+    const file = path.join(app.getPath('userData'), 'startup.log');
+    const line = `${new Date().toISOString()} +${Date.now() - bootStartedAt}ms ${phase}\n`;
+    fs.appendFileSync(file, line);
+    const size = fs.statSync(file).size;
+    if (size > 8192) fs.writeFileSync(file, fs.readFileSync(file, 'utf8').split('\n').slice(-8).join('\n'));
+  } catch { /* diagnostics only */ }
+}
 // Trim Chromium's background services that this app never uses. This removes
 // several utility processes and their private memory without changing UI.
 app.commandLine.appendSwitch('disable-background-networking');
@@ -25,7 +37,10 @@ app.commandLine.appendSwitch('no-service-autorun');
 app.commandLine.appendSwitch('disable-features', 'MediaRouter,OptimizationHints');
 const gotLock = app.requestSingleInstanceLock();
 const initialDownload = gotLock ? downloadFromArgv(process.argv) : '';
-if (!gotLock) app.quit();
+// A second launch must hand its URL to the running window and then die at once.
+// app.quit() this early leaves a window-less process behind, which keeps the
+// single-instance lock and makes every later launch look like "打不开".
+if (!gotLock) app.exit(0);
 
 async function syncProxy(patch = {}) {
   if (!store) return;
@@ -40,10 +55,14 @@ async function syncProxy(patch = {}) {
 }
 
 function focusWindow() {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    if (app.isReady()) { createWindow(); }
+    return;
+  }
   if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.show();
+  if (!mainWindow.isVisible()) mainWindow.show();
   mainWindow.focus();
+  markStartup('focus from second instance');
 }
 
 function addBrowserDownload(url) {
@@ -156,6 +175,22 @@ function createWindow() {
     },
   });
   mainWindow.once('ready-to-show', () => mainWindow.show());
+  // If the renderer never reports ready-to-show (GPU reset, slow first paint on
+  // a cold boot), still put the window on screen instead of leaving the user
+  // staring at nothing for minutes.
+  const showFallback = setTimeout(() => {
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) mainWindow.show();
+  }, 1500);
+  mainWindow.webContents.once('did-finish-load', () => {
+    clearTimeout(showFallback);
+    markStartup('did-finish-load');
+    if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) mainWindow.show();
+  });
+  mainWindow.once('closed', () => clearTimeout(showFallback));
+  mainWindow.webContents.on('render-process-gone', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    mainWindow.webContents.reload();
+  });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (isHttpUrl(url)) shell.openExternal(url);
     return { action: 'deny' };
@@ -172,7 +207,6 @@ if (gotLock) {
     store = new Store(path.join(app.getPath('userData'), 'fastdownload.json'), {
       downloadPath: path.join(app.getPath('downloads'), 'FastDownload'),
     });
-    await syncProxy();
     mirrors = new MirrorManager(store, { fetchImpl: appFetch });
     downloads = new DownloadManager(store, mirrors, { fetchImpl: appFetch });
     bridge = new LocalBridge(store, downloads);
@@ -184,11 +218,18 @@ if (gotLock) {
     downloads.on('task-error', ({ task }) => notify('下载需要处理', `${task.filename}：${task.error}`));
     mirrors.on('testing', (event) => send('mirror:testing', event));
     bridge.on('error', (error) => send('bridge:error', error.message));
-    app.setLoginItemSettings({ openAtLogin: store.getSettings().autoStart });
     registerIpc();
+    markStartup('store ready');
+    // Window first so the app paints immediately; the proxy is applied in the
+    // background because a stale PAC/WPAD entry can make setProxy take tens of
+    // seconds, and startup used to wait for it before showing anything.
     createWindow();
-    try { registerIntegration(app, store); } catch (error) { console.error('Native integration setup failed:', error); }
-    bridge.start().catch(() => {});
+    markStartup('window created');
+    syncProxy().catch(() => {}).finally(() => { bridge.start().catch(() => {}); });
+    setImmediate(() => {
+      try { registerIntegration(app, store); } catch (error) { console.error('Native integration setup failed:', error); }
+    });
+    app.setLoginItemSettings({ openAtLogin: store.getSettings().autoStart });
     if (initialDownload) addBrowserDownload(initialDownload).catch(() => {});
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });

@@ -21,6 +21,7 @@ export interface DownloadTask {
   speed: number;
   averageSpeed: number;
   threads: number;
+  connections?: number;
   supportsRange: boolean;
   segments: Segment[];
   mirrorId: string;
@@ -69,6 +70,7 @@ export interface ProxyStrategy {
 export interface Settings {
   downloadPath: string;
   maxThreads: number;
+  maxConnections: number;
   concurrentTasks: number;
   minChunkSize: number;
   speedTestBytes: number;

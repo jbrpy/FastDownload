@@ -59,8 +59,8 @@ export function AddDownload({ open, settings, onClose, onAdd }: {
           {urls.length > 1 && <div className="batch-note"><Layers3 size={14} /> 已识别 {urls.length} 个链接，将按顺序加入队列</div>}
           {urls.length === 1 && <div className="field-group"><label className="field-label">自定义文件名 <span>可选，留空自动识别</span></label><input className="text-input" value={filename} onChange={(event) => setFilename(event.target.value)} placeholder="例如：project-release.zip" /></div>}
           <div className="engine-options">
-            <div className="engine-option"><span className="option-icon github"><Github size={18} /></span><div><strong>{github ? 'GitHub 镜像智能调度' : '智能线路调度'}</strong><small>{settings.mirrorMode === 'auto' ? '实测延迟与速度，自动选择最优线路' : '使用当前固定镜像线路'}</small></div><Sparkles size={16} className="option-spark" /></div>
-            <div className="engine-option"><span className="option-icon"><Layers3 size={18} /></span><div><strong>最多 {settings.maxThreads} 线程分片</strong><small>支持 HTTP Range、断点续传与完整性校验</small></div><ShieldCheck size={16} className="option-shield" /></div>
+            <div className="engine-option"><span className={`option-icon ${github ? 'github' : ''}`}>{github ? <Github size={18} /> : <Link2 size={18} />}</span><div><strong>{github ? 'GitHub 镜像智能调度' : '普通直连下载'}</strong><small>{!github ? '非 GitHub 地址不经过镜像，直接连接源站' : settings.mirrorMode === 'auto' ? '实测延迟与速度，自动选择最优线路' : '使用当前固定镜像线路'}</small></div><Sparkles size={16} className="option-spark" /></div>
+            <div className="engine-option"><span className="option-icon"><Layers3 size={18} /></span><div><strong>最多 {settings.maxThreads} 个分片 · 32 路并发</strong><small>支持 HTTP Range、断点续传与完整性校验，限流时自动降速重试</small></div><ShieldCheck size={16} className="option-shield" /></div>
           </div>
           {error && <div className="form-error">{error}</div>}
         </div>

@@ -1,5 +1,5 @@
 const DEFAULT_MIRRORS = [
-  { id: 'direct', name: 'GitHub 直连', prefix: '', enabled: true, builtin: true },
+  { id: 'direct', name: '直连', prefix: '', enabled: true, builtin: true },
   { id: 'ghfast', name: 'GHFast', prefix: 'https://ghfast.top/', enabled: true, builtin: true },
   { id: 'ghproxy', name: 'GH Proxy', prefix: 'https://gh-proxy.com/', enabled: true, builtin: true },
   { id: 'ghproxy-net', name: 'GHProxy Net', prefix: 'https://ghproxy.net/', enabled: true, builtin: true },
@@ -16,6 +16,7 @@ const DEFAULT_PROXIES = [
 const DEFAULT_SETTINGS = {
   downloadPath: '',
   maxThreads: 256,
+  maxConnections: 32,
   concurrentTasks: 1,
   minChunkSize: 1048576,
   speedTestBytes: 131072,
